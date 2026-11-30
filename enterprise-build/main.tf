@@ -94,13 +94,13 @@ variable "cloud_image_path" {
 variable "win_server_image_path" {
   description = "Path to the golden Windows Server qcow2 on the hypervisor host"
   type        = string
-  default     = "/opt/images/orig/windows-server-2022.qcow2"
+  default     = "/opt/images/win2k25.qcow2"
 }
 
 variable "win11_image_path" {
   description = "Path to the golden Windows 11 qcow2 on the hypervisor host"
   type        = string
-  default     = "/opt/images/orig/aliyah-win11.qcow2"
+  default     = "/opt/images/win2k25.qcow2"
 }
 
 # C&P'd this next section as well so I won't mess it up
@@ -229,15 +229,12 @@ resource "libvirt_cloudinit_disk" "init" {
 
   name = "${each.key}-cloudinit.iso"
 
-  # templatefile() replaces ${hostname}, ${student_name}, ${ssh_public_key}
-  # before the YAML is written onto the ISO.
   user_data = templatefile("${path.module}/cloud-init-server.yaml", {
     hostname       = each.key
     student_name   = var.student_name
     ssh_public_key = tls_private_key.deploy.public_key_openssh
   })
 
-  # instance-id changes per VM key so cloud-init runs on each new disk.
   meta_data = yamlencode({
     instance-id    = "${each.key}-cloudinit"
     local-hostname = each.key
@@ -299,7 +296,7 @@ resource "terraform_data" "windows_disk" {
 
 # Win & Ubun
 resource "libvirt_domain" "windows" {
-  for_each = { for k, v in local.vms : k => v if v.uefi }
+  for_each = { for k, v in local.vms : k => v if !v.cloud_init }
 
   name        = each.key
   memory      = each.value.memory
@@ -309,27 +306,56 @@ resource "libvirt_domain" "windows" {
   autostart   = true
   running     = true
 
+  # FIX 1: host-passthrough. The libvirt default qemu64 CPU model
+  # lacks features Windows 11/Server 2025 need and the guest loops
+  # in "Preparing Automatic Repair" while the domain stays running.
+  cpu = {
+    mode = "host-passthrough"
+  }
+
+  clock = {
+    offset = "localtime"
+    timer  = [{ name = "hypervclock", present = "yes" }]
+  }
+
   features = {
     acpi = true
     apic = {}
-    smm  = { state = "on" }
+    smm  = each.value.uefi ? { state = "on" } : null
+    hyper_v = {
+      mode        = "custom"
+      relaxed     = { state = "on" }
+      vapic       = { state = "on" }
+      spinlocks   = { state = "on", retries = 4095 }
+      vp_index    = { state = "on" }
+      runtime     = { state = "on" }
+      synic       = { state = "on" }
+      stimer      = { state = "on", direct = { state = "on" } }
+      frequencies = { state = "on" }
+      tlb_flush   = { state = "on", direct = { state = "on" } }
+      ipi         = { state = "on" }
+      evmcs       = { state = "on" }
+    }
   }
 
   os = {
-    type             = "hvm"
-    type_arch        = "x86_64"
-    type_machine     = "q35"
-    firmware         = "efi"
-    loader           = each.value.loader
-    loader_readonly  = "yes"
-    loader_type      = "pflash"
-    loader_format    = "raw"
-    nv_ram = {
+    type            = "hvm"
+    type_arch       = "x86_64"
+    type_machine    = "q35"
+    # FIX 2: attach UEFI only when the OS profile asks for it. The
+    # Windows Server golden image is BIOS/MBR: OVMF reports "No
+    # bootable option or device was found" if firmware is forced.
+    firmware        = each.value.uefi ? "efi" : null
+    loader          = each.value.uefi ? each.value.loader : null
+    loader_readonly = each.value.uefi ? "yes" : null
+    loader_type     = each.value.uefi ? "pflash" : null
+    loader_format   = each.value.uefi ? "raw" : null
+    nv_ram = each.value.uefi ? {
       nv_ram          = "/var/lib/libvirt/qemu/nvram/${each.key}_VARS.fd"
       template        = each.value.nvram_tmpl
       template_format = "raw"
       format          = "raw"
-    }
+    } : null
     boot_devices = [{ dev = "hd" }]
   }
 
@@ -354,6 +380,16 @@ resource "libvirt_domain" "windows" {
     }]
     graphics = [{
       vnc = { auto_port = true }
+    }]
+    # TPM 2.0 emulator: Windows 11 enables Device Encryption on its
+    # own during setup. The volume boots under a fresh vTPM.
+    tpms = [{
+      model = "tpm-crb"
+      backend = {
+        emulator = {
+          version = "2.0"
+        }
+      }
     }]
     serials    = [{ type = "pty" }]
     consoles   = [{
