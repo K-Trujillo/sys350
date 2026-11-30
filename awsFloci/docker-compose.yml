@@ -2,8 +2,8 @@ services:
   floci:
     image: floci/floci:latest
     ports:
-      - "4569:4569"
-      - "7004:7004"
+      - "4569:4566"
+      - "7004:7001"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
