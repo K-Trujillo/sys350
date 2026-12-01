@@ -33,7 +33,7 @@ provider "aws" {
   s3_use_path_style = true
 }
 
-variable "student_name" {
+variable "student_nam" {
   type        = string
   description = "Short lowercase name used to prefix every resource"
   default     = "student"
