@@ -33,7 +33,7 @@ provider "aws" {
   s3_use_path_style = true
 }
 
-variable "student_nam" {
+variable "student_name" {
   type        = string
   description = "Short lowercase name used to prefix every resource"
   default     = "student"
@@ -45,7 +45,7 @@ variable "student_nam" {
 }
 
 resource "aws_s3_bucket" "website" {
-  bucket = "${var.student_name}-course-website"
+  bucket = "${var.student_nam}-course-website"
 }
 
 resource "aws_s3_bucket_versioning" "website" {
