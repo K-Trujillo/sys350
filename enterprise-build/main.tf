@@ -1,70 +1,70 @@
 # Part 1, providers & student_name
 terraform {
- required_providers {
-  docker = {
-   source = "kreuzwerker/docker"
-   version = "~> 3.0"
+  required_providers {
+    docker = {
+      source  = "kreuzwerker/docker"
+      version = "~> 3.0"
+    }
+    libvirt = {
+      source  = "dmacvicar/libvirt"
+      version = "~> 0.9"
+    }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.0"
+    }
   }
-  libvirt = {
-   source = "dmacvicar/libvirt"
-   version = "~> 0.9"
-  }
-  tls = {
-   source = "hashicorp/tls"
-   version = "~> 4.0"
-  }
- }
 }
 
 provider "docker" {
- # Nada aqui, nothing needed
+  # Nada aqui, nothing needed
 }
 
 provider "libvirt" {
- uri = "qemu:///system"
+  uri = "qemu:///system"
 }
 
 # Mah vars
 variable "student_name" {
- type = string
- description = "Your student identifier (e.g., jsmith, mgarcia)"
- 
- validation {
-  condition = can(regex("^[a-z]{2,10}$", var.student_name))
-  error_message = "Student name must be 2-10 lowercase letters."
- }
+  type        = string
+  description = "Your student identifier (e.g., jsmith, mgarcia)"
+
+  validation {
+    condition     = can(regex("^[a-z]{2,10}$", var.student_name))
+    error_message = "Student name must be 2-10 lowercase letters."
+  }
 }
 
 variable "services" {
- description = "Docker services on the host. Key = short name (gitea, wordpress)."
- type = map(object({
-  image = string
-  network = string
-  ports = optional(list(object({
-   internal = number
-   external = number
-  })), [])
-  env = optional(map(string), {})
- }))
- default = {}
+  description = "Docker services on the host. Key = short name (gitea, wordpress)."
+  type = map(object({
+    image   = string
+    network = string
+    ports = optional(list(object({
+      internal = number
+      external = number
+    })), [])
+    env = optional(map(string), {})
+  }))
+  default = {}
 }
 
 variable "vms" {
- description = "KVM virtual machines. Key = domain name (prefix with student_name)."
- type = map(object({
-  os = string
-  memory_mb = optional(number)
-  vcpu = optional(number)
- }))
- default = {}
+  description = "KVM virtual machines. Key = domain name (prefix with student_name)."
+  type = map(object({
+    os        = string
+    memory_mb = optional(number)
+    vcpu      = optional(number)
+  }))
+  default = {}
 
- validation {
-  condition = alltrue([
-   for v in values(var.vms) :
-   contains(["win-server", "win11", "ubuntu-server"], v.os)
-  ])
-  error_message = "OS must be one of: win-server, win11, ubuntu-server"
- }
+  validation {
+    condition = alltrue([
+      for v in values(var.vms) :
+      contains(["win-server", "win11", "ubuntu-server"], v.os)
+    ])
+    error_message = "OS must be one of: win-server, win11, ubuntu-server"
+  }
 }
 
 # copied and pasted these next few vars so I wouldn't mess it up
@@ -263,7 +263,7 @@ resource "libvirt_volume" "vm_disk" {
 
   name     = "${each.key}.qcow2"
   pool     = "default"
-  capacity = 21474836480  # 20 GB thin provisioned
+  capacity = 21474836480 # 20 GB thin provisioned
 
   target = {
     format = { type = "qcow2" }
@@ -339,9 +339,9 @@ resource "libvirt_domain" "windows" {
   }
 
   os = {
-    type            = "hvm"
-    type_arch       = "x86_64"
-    type_machine    = "q35"
+    type         = "hvm"
+    type_arch    = "x86_64"
+    type_machine = "q35"
     # FIX 2: attach UEFI only when the OS profile asks for it. The
     # Windows Server golden image is BIOS/MBR: OVMF reports "No
     # bootable option or device was found" if firmware is forced.
@@ -391,8 +391,8 @@ resource "libvirt_domain" "windows" {
         }
       }
     }]
-    serials    = [{ type = "pty" }]
-    consoles   = [{
+    serials = [{ type = "pty" }]
+    consoles = [{
       type   = "pty"
       target = { type = "serial", port = 0 }
     }]
@@ -461,7 +461,7 @@ resource "libvirt_domain" "ubuntu" {
     graphics = [{
       vnc = { auto_port = true }
     }]
-    serials  = [{ type = "pty" }]
+    serials = [{ type = "pty" }]
     consoles = [{
       type   = "pty"
       target = { type = "serial", port = 0 }

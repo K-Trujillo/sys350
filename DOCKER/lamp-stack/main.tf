@@ -1,29 +1,29 @@
 # Terraform init
 terraform {
- required_providers {
-  docker = {
-   source = "kreuzwerker/docker"
-   version = "~> 3.0"
+  required_providers {
+    docker = {
+      source  = "kreuzwerker/docker"
+      version = "~> 3.0"
+    }
   }
- }
 }
 
 provider "docker" {
- host = "unix:///var/run/docker.sock"
+  host = "unix:///var/run/docker.sock"
 }
 
 # Los Resources
 resource "docker_network" "lamp_network" {
- name = "${var.student_name}-lamp-network"
- driver = "bridge"
+  name   = "${var.student_name}-lamp-network"
+  driver = "bridge"
 }
 
 resource "docker_volume" "db_data" {
- name = "${var.student_name}-db-data"
+  name = "${var.student_name}-db-data"
 }
 
 resource "docker_image" "mysql" {
- name = "mysql:8.0"
+  name = "mysql:8.0"
 }
 
 # Container

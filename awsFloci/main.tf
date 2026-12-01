@@ -12,14 +12,14 @@ provider "aws" {
 
   # Point at floci instead of real AWS
   endpoints {
-    s3      = "http://localhost:4569"
+    s3       = "http://localhost:4569"
     dynamodb = "http://localhost:4569"
-    lambda  = "http://localhost:4569"
-    iam     = "http://localhost:4569"
+    lambda   = "http://localhost:4569"
+    iam      = "http://localhost:4569"
     # EC2
-    ec2     = "http://localhost:4569"
+    ec2 = "http://localhost:4569"
     # RDS
-    rds     = "http://localhost:4569"
+    rds = "http://localhost:4569"
   }
 
   # Use dummy credentials for local testing
@@ -113,7 +113,7 @@ resource "aws_lambda_function" "api" {
 }
 
 # Look up the latest Amazon Linux 2023 AMI
-data "aws_ami" amazon_linux {
+data "aws_ami" "amazon_linux" {
   most_recent = true
   owners      = ["amazon"]
 
@@ -146,7 +146,7 @@ resource "aws_instance" "web" {
   ami                    = data.aws_ami.amazon_linux.id
   instance_type          = "t3.micro"
   vpc_security_group_ids = [aws_security_group.web.id]
-  key_name = aws_key_pair.lab.key_name
+  key_name               = aws_key_pair.lab.key_name
 
   tags = {
     Name = "test-web"

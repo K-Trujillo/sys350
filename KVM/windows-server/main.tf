@@ -126,7 +126,7 @@ resource "libvirt_domain" "windows_server" {
         }
       }
     ]
-   
+
     serials = [
       {
         type = "pty"
