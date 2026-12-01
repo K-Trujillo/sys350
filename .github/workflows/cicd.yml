@@ -42,15 +42,15 @@ jobs:
           echo "floci did not become healthy in time" >&2
           exit 1
 
+      - name: Build Lambda package
+        run: cd cicdFloci && cd lambda && zip ../lambda.zip lambda_function.py && cd .. && cd ..
+
       - name: Plan
         run: cd cicdFloci && terraform plan -no-color -input=false -out=tfplan && cd ..
 
       - name: Apply
         if: github.event_name == 'push'
         run: cd cicdFloci && terraform apply -input=false -auto-approve tfplan && cd ..
-
-      - name: Build Lambda package
-        run: cd cicdFloci && cd lambda && zip ../lambda.zip lambda_function.py && cd .. && cd ..
 
       - name: Verify S3 website
         if: github.event_name == 'push'
