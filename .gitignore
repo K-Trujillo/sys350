@@ -11,3 +11,8 @@ override.tf.json
 *.pub
 *.private
 deploy_key
+
+tfplan
+plan.json
+boot-evidence/
+svc-evidence/
